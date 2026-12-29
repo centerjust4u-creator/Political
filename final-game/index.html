@@ -103,8 +103,9 @@
   .chapter.chapter-only.ch-4{background:linear-gradient(150deg,#00897b,#00332c);border-color:rgba(128,203,196,.7);color:#fff;box-shadow:0 12px 28px rgba(0,137,123,.4)}
   .chapter.chapter-only.ch-5{background:linear-gradient(150deg,#5e35b1,#21084d);border-color:rgba(179,157,219,.7);color:#fff;box-shadow:0 12px 28px rgba(94,53,177,.45)}
   .chapter .t{font-family:"Times New Roman",Times,serif;font-weight:700;font-size:17px;line-height:1.3;display:block}
-  .chapter.chapter-only{justify-content:center;text-align:center;padding:17px 16px}
+  .chapter.chapter-only{justify-content:center;text-align:center;padding:17px 16px;flex-direction:column;gap:4px}
   .chapter.chapter-only .t{font-size:18.5px}
+  .chapter .set-count{display:block;font-weight:900;font-size:15px;color:rgba(255,255,255,.92);line-height:1.25}
   .chapter .d{color:var(--muted);font-weight:700;font-size:14.5px;line-height:1.35;display:block;margin-top:3px}
   .chapter .meta{margin-left:auto;text-align:right;flex:0 0 auto}
   .chapter .count{font-family:"Times New Roman",Times,serif;font-weight:700;font-size:19px;display:block;color:var(--cyan)}
@@ -154,14 +155,13 @@
   #picker.mode-prev .picker-banner{background:linear-gradient(150deg,#ff7a1a,#b91c07)}
   .picker-banner h2{font-family:"Times New Roman",Times,serif;font-weight:800;font-size:clamp(30px,8vw,44px);line-height:1.12;margin:0;outline:none}
   .picker-banner p{margin:6px 0 0;font-weight:900;font-size:16.5px;opacity:.95}
-  #picker .mode-tabs{margin-top:14px}
-  #picker .chapters{margin-top:4px}
+  #picker .chapters{margin-top:14px}
   #picker .chapter.chapter-only{padding:20px 16px}
   .home-hint{margin:16px auto 0;text-align:center;color:var(--ink);font-weight:900;font-size:16.5px;line-height:1.45}
   @media(max-width:699px){
     #picker{padding:12px 14px calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
     .picker-banner{padding:16px 12px 14px;border-radius:20px}
-    #picker .mode-tabs{margin-top:10px}
+    #picker .chapters{margin-top:10px}
     #picker .chapter.chapter-only{padding:16px 12px}
     .home-hint{font-size:15px;margin-top:12px}
   }
@@ -348,9 +348,11 @@
   <div class="mode-tabs" role="group" aria-label="Question type">
     <button type="button" class="mode-tab mcq" data-mode="mcq" data-open="1" aria-pressed="true">
       <span class="big">MCQ</span>
+      <span class="small" data-count-mode="mcq">287 questions</span>
     </button>
     <button type="button" class="mode-tab prev" data-mode="prev" data-open="1" aria-pressed="false">
       <span class="big">Prev. Exams</span>
+      <span class="small" data-count-mode="prev">54 questions</span>
     </button>
   </div>
 
@@ -364,17 +366,8 @@
   <div class="picker-top"><button type="button" class="back-btn" id="pickerBack">← Back</button></div>
   <div class="picker-banner">
     <h2 id="pickerHeading" tabindex="-1">MCQ</h2>
-    <p id="pickerSub">Pick a set to start</p>
+    <p id="pickerSub">287 questions — tap to start</p>
   </div>
-  <div class="mode-tabs" role="group" aria-label="Question type">
-    <button type="button" class="mode-tab mcq" data-mode="mcq" aria-pressed="true">
-      <span class="big">MCQ</span>
-    </button>
-    <button type="button" class="mode-tab prev" data-mode="prev" aria-pressed="false">
-      <span class="big">Prev. Exams</span>
-    </button>
-  </div>
-  <h2 class="pick" id="pickTitle">MCQ</h2>
   <div class="chapters" id="chapterList"></div>
 </section>
 
@@ -539,6 +532,13 @@ var SETS = {
   ]
 };
 var EXAM_NAMES = {mid2026:"Midterm Exam 2026",mid2025:"Midterm Exam 2025",final2025:"Final Exam 2025",mid2024:"Midterm Exam 2024",final2024:"Final Exam 2024"};
+function countFor(mode,id){
+  if(id===0) return DATA[mode].length;
+  return DATA[mode].filter(function(q){return mode==="prev" ? q.exam===id : q.ch===id;}).length;
+}
+document.querySelectorAll("[data-count-mode]").forEach(function(el){
+  el.textContent = DATA[el.getAttribute("data-count-mode")].length + " questions";
+});
 function renderChapters(){
   var list=$("chapterList");
   list.innerHTML="";
@@ -549,7 +549,10 @@ function renderChapters(){
     if(chapterOnly){
       var onlyTitle=document.createElement("span");
       onlyTitle.className="t"; onlyTitle.textContent=set.title;
+      var onlyCount=document.createElement("span");
+      onlyCount.className="set-count"; onlyCount.textContent=countFor(state.mode,set.id)+" questions";
       btn.appendChild(onlyTitle);
+      btn.appendChild(onlyCount);
       btn.addEventListener("click",function(){startGame(state.mode,set.id);});
       list.appendChild(btn);
       return;
@@ -580,8 +583,7 @@ function setMode(mode){
   var picker=$("picker");
   picker.className="screen mode-"+mode+(picker.classList.contains("active")?" active":"");
   $("pickerHeading").textContent = (mode==="mcq"?"MCQ":"Prev. Exams");
-  $("pickerSub").textContent = (mode==="prev"?"Pick an exam":"Pick a set to start");
-  $("pickTitle").textContent = (mode==="prev"?"Prev. Exams":"MCQ");
+  $("pickerSub").textContent = DATA[mode].length + " questions — " + (mode==="prev"?"pick an exam":"tap to start");
   renderChapters();
 }
 function openPicker(mode){
